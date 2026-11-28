@@ -191,6 +191,7 @@ function InfoTab({ w }: { w: WorkView }) {
           <dt>公開難易度</dt><dd>{w.difficulty || <span className="faint">未確認</span>}</dd>
           {w.officialUrl && (<><dt>公式</dt><dd><a href={w.officialUrl} target="_blank" rel="noreferrer">{w.officialUrl.replace(/^https?:\/\//, '').slice(0, 40)} ↗</a></dd></>)}
           {w.lastVerified && (<><dt>最終確認</dt><dd>{fmtDate(w.lastVerified)}</dd></>)}
+          {w.kvPage && w.kv === w.kvUrl && (<><dt>画像の出典</dt><dd><a href={w.kvPage} target="_blank" rel="noreferrer">{w.kvPage.replace(/^https?:\/\//, '').slice(0, 40)} ↗</a></dd></>)}
         </dl>
         {w.synopsis && <p style={{ marginBottom: 0 }}>{w.synopsis}</p>}
         {w.notes.length > 0 && <div className="sub" style={{ marginTop: 8 }}>{w.notes.map((n, i) => <div key={i}>※ {n}</div>)}</div>}
