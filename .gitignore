@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.*
+*.local
+# 個人データのバックアップは絶対にコミットしない
+nazolog-backup-*.zip
+nazolog-backup-*.json
+private/
+
+# CIで生成（scripts/make-icons.py）
+public/icons/*.png
+# npm install で生成
+package-lock.json

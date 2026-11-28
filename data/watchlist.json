@@ -1,0 +1,22 @@
+{
+  "_help": "定期確認する公式ページ。type=generic は『』「」で囲まれたタイトルと日付を抽出します。自動取得が難しい/禁止されているサイトは manual に入れて手動確認してください。",
+  "auto": [
+    { "name": "SCRAP 大阪心斎橋店", "url": "https://realdgame.jp/ajito/osaka/event/", "org": "SCRAP", "pref": "大阪府" },
+    { "name": "SCRAP 大阪南堀江店", "url": "https://realdgame.jp/ajito/minamihorie/event/", "org": "SCRAP", "pref": "大阪府" },
+    { "name": "SCRAP 大阪恵美須町店", "url": "https://realdgame.jp/ajito/ebisucho/event/", "org": "SCRAP", "pref": "大阪府" },
+    { "name": "SCRAP 京都店", "url": "https://realdgame.jp/ajito/kyoto/event/", "org": "SCRAP", "pref": "京都府" },
+    { "name": "SCRAP 名古屋店", "url": "https://realdgame.jp/ajito/nagoya/event/", "org": "SCRAP", "pref": "愛知県" },
+    { "name": "NANICA 下北沢", "url": "https://nanica-shimokita.jp/", "org": "NANICA", "pref": "東京都" },
+    { "name": "NANICA 名古屋", "url": "http://nanica-nagoya.jp/", "org": "NANICA", "pref": "愛知県" },
+    { "name": "ナゾトキゼペッツ（関西の鉄道謎）", "url": "https://nazotoki-zepets.com/event/", "org": "フラップゼロアルファ" },
+    { "name": "テクニコテクニカ", "url": "https://technico-technica.com/", "org": "テクニコテクニカ" }
+  ],
+  "manual": [
+    { "name": "ナゾヒロバ 京都", "url": "https://nazohiroba.com/mysteries/prefectures/26", "note": "集約サイト。月1回目視確認" },
+    { "name": "ナゾヒロバ 大阪", "url": "https://nazohiroba.com/mysteries/prefectures/27" },
+    { "name": "ナゾヒロバ 兵庫", "url": "https://nazohiroba.com/mysteries/prefectures/28" },
+    { "name": "ナゾヒロバ 愛知", "url": "https://nazohiroba.com/mysteries/prefectures/23" },
+    { "name": "X（各団体公式アカウント）", "url": "https://x.com/", "note": "自動取得不可。告知は手動で確認" },
+    { "name": "大学の学園祭（京大11月祭・阪大まちかね祭など）", "url": "", "note": "各サークルのXで告知されることが多い" }
+  ]
+}
