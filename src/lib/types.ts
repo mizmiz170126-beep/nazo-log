@@ -27,6 +27,8 @@ export interface Work {
   /** 同一作品の別バージョン（リメイク・大幅改変）の元作品 */
   versionOf?: string | null;
   kvUrl?: string | null;
+  /** KV 画像 URL を見つけたページ（画像の出典表示用） */
+  kvPage?: string | null;
   officialUrl?: string | null;
   synopsis?: string | null;
   timeLimit?: string | null;

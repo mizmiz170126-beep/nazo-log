@@ -1,3 +1,4 @@
+import './kv.css';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { WorkView } from '../lib/types';
@@ -9,7 +10,8 @@ import { Markdown } from './Markdown';
 // ---------- KV（キービジュアル）
 export function KV({ w, className = '' }: { w: Pick<WorkView, 'title' | 'organizerName' | 'kv' | 'id'>; className?: string }) {
   const [err, setErr] = useState(false);
-  useEffect(() => setErr(false), [w.kv]);
+  const [wide, setWide] = useState(false);
+  useEffect(() => { setErr(false); setWide(false); }, [w.kv]);
   const hue = hashHue(w.title + w.id);
   const ph = (
     <div className="ph" style={{ background: `linear-gradient(155deg, hsl(${hue} 55% 34%), hsl(${(hue + 50) % 360} 60% 16%))` }}>
@@ -20,7 +22,22 @@ export function KV({ w, className = '' }: { w: Pick<WorkView, 'title' | 'organiz
   );
   return (
     <div className={className} style={{ position: 'absolute', inset: 0 }}>
-      {w.kv && !err ? <img src={w.kv} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setErr(true)} /> : ph}
+      {w.kv && !err ? (
+        <>
+          {/* 横長の公式画像（OGP など）は切り取らずに全体を表示し、背景をぼかしで埋める */}
+          {wide && <img className="kv-back" src={w.kv} alt="" aria-hidden referrerPolicy="no-referrer" />}
+          <img
+            className={wide ? 'kv-fit' : ''}
+            src={w.kv}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onLoad={(e) => { const i = e.currentTarget; setWide(i.naturalWidth > i.naturalHeight * 1.05); }}
+            onError={() => setErr(true)}
+          />
+        </>
+      ) : ph}
     </div>
   );
 }
