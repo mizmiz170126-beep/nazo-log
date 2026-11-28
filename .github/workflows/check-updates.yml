@@ -1,0 +1,36 @@
+name: Check new performances
+on:
+  schedule:
+    - cron: '17 21 * * 0'   # 毎週月曜 6:17 JST
+  workflow_dispatch:
+    inputs:
+      url:
+        description: '登録したい公演の公式URL（空欄なら定期巡回）'
+        required: false
+      retry:
+        description: 'KVが見つからなかった作品も再確認する'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node scripts/build-catalog.mjs
+      - name: 新規公演の候補を探す
+        run: node scripts/check-updates.mjs ${{ github.event.inputs.url && format('--url={0}', github.event.inputs.url) || '' }}
+      - name: KV（公式画像のURL）を集める
+        run: node scripts/collect-kv.mjs ${{ github.event.inputs.retry == 'true' && '--retry' || '' }}
+      - run: node scripts/build-catalog.mjs
+      - name: Commit candidates / kv-map (公開情報のみ)
+        run: |
+          git config user.name "nazolog-bot"
+          git config user.email "nazolog-bot@users.noreply.github.com"
+          git add public/catalog/candidates.json data/kv-map.json
+          git diff --cached --quiet || git commit -m "chore: 新規公演候補・KV参照を更新 ($(date +%F))"
+          git push
