@@ -167,8 +167,15 @@ for (const w of works.values()) {
   delete w._parentTitle;
 }
 
-// KV（og:image）のURL参照を適用
-for (const w of works.values()) if (!w.kvUrl && kvMap[w.id]) w.kvUrl = kvMap[w.id];
+// KV（og:image）のURL参照を適用（scripts/collect-kv.mjs が収集。値は URL 文字列または { url, page }）
+for (const w of works.values()) {
+  const k = kvMap[w.id];
+  const url = typeof k === 'string' ? k : k?.url;
+  if (!w.kvUrl && url) {
+    w.kvUrl = url;
+    if (k?.page) w.kvPage = k.page;
+  }
+}
 
 // 手動上書き
 for (const [id, patch] of Object.entries(overrides.works || {})) if (works.has(id)) Object.assign(works.get(id), patch);
