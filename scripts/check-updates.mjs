@@ -3,15 +3,14 @@
 // - 自動でカタログに追加はしない。public/catalog/candidates.json に候補として出力し、アプリで承認する
 // - robots.txt を確認し、禁止されているパスは取得しない。アクセス間隔は 3 秒以上空ける
 // - 引数 --url=<URL> で、指定ページの og:title / og:image から候補を1件作る（URL登録補助）
-// - 引数 --kv=<N> で、KV未設定の作品の公式URLから og:image を最大 N 件取得し data/kv-map.json に保存（画像そのものは保存しない）
+// - KV（キービジュアル）の URL 収集は scripts/collect-kv.mjs が担当
 import fs from 'node:fs';
 import path from 'node:path';
 import { similarity, shortHash } from './lib/normalize.mjs';
+import { get } from './lib/fetcher.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
-const UA = 'NAZO-LOG-personal-checker/1.0 (+personal use; weekly)';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const args = Object.fromEntries(process.argv.slice(2).map((a) => { const i = a.indexOf('='); return i < 0 ? [a.replace(/^--/, ''), '1'] : [a.slice(0, i).replace(/^--/, ''), a.slice(i + 1)]; }));
 const today = new Date().toISOString().slice(0, 10);
 
 const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/catalog/catalog.json'), 'utf8'));
@@ -19,38 +18,6 @@ const watch = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/watchlist.json'),
 const candPath = path.join(ROOT, 'public/catalog/candidates.json');
 const prev = fs.existsSync(candPath) ? JSON.parse(fs.readFileSync(candPath, 'utf8')) : { candidates: [] };
 const seen = new Map(prev.candidates.map((c) => [c.id, c]));
-
-const robotsCache = new Map();
-async function allowed(url) {
-  const u = new URL(url);
-  if (!robotsCache.has(u.origin)) {
-    let rules = [];
-    try {
-      const r = await fetch(u.origin + '/robots.txt', { headers: { 'User-Agent': UA } });
-      if (r.ok) {
-        let applies = false;
-        for (const line of (await r.text()).split('\n')) {
-          const [k, ...v] = line.split(':');
-          const key = k.trim().toLowerCase(), val = v.join(':').trim();
-          if (key === 'user-agent') applies = val === '*';
-          else if (applies && key === 'disallow' && val) rules.push(val);
-        }
-      }
-    } catch { /* robots取得不可は許可扱い */ }
-    robotsCache.set(u.origin, rules);
-  }
-  return !robotsCache.get(u.origin).some((p) => u.pathname.startsWith(p));
-}
-
-async function get(url) {
-  if (!(await allowed(url))) { console.log(`skip (robots): ${url}`); return null; }
-  await sleep(3000);
-  try {
-    const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'ja' }, redirect: 'follow' });
-    if (!r.ok) { console.log(`HTTP ${r.status}: ${url}`); return null; }
-    return await r.text();
-  } catch (e) { console.log(`fetch error ${url}: ${e.message}`); return null; }
-}
 
 const meta = (html, p) => (html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${p}["'][^>]*content=["']([^"']+)`, 'i')) || [])[1] || '';
 const strip = (html) => html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, '\n').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\n\s*\n+/g, '\n');
@@ -104,22 +71,6 @@ if (args.url) {
       }
     });
   }
-}
-
-// KV（og:image）のURL参照を収集
-if (args.kv) {
-  const kvPath = path.join(ROOT, 'data/kv-map.json');
-  const kv = fs.existsSync(kvPath) ? JSON.parse(fs.readFileSync(kvPath, 'utf8')) : {};
-  let n = 0;
-  for (const w of catalog.works) {
-    if (n >= Number(args.kv)) break;
-    if (w.kvUrl || kv[w.id] !== undefined || !w.officialUrl) continue;
-    const html = await get(w.officialUrl);
-    kv[w.id] = html ? meta(html, 'og:image') || null : null;
-    n++;
-  }
-  fs.writeFileSync(kvPath, JSON.stringify(kv, null, 1));
-  console.log(`kv-map: ${n} pages checked`);
 }
 
 const all = [...seen.values()].sort((a, b) => b.detectedAt.localeCompare(a.detectedAt)).slice(0, 500);
