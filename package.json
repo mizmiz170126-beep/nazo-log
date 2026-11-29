@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run catalog && tsc --noEmit && vite build",
+    "build": "node scripts/build-catalog.mjs --live-guard && tsc --noEmit && vite build",
     "preview": "vite preview",
     "catalog": "node scripts/build-catalog.mjs",
     "check-updates": "node scripts/check-updates.mjs",

@@ -10,9 +10,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { normalizeTitle, workKey, shortHash, similarity, areaOf } from './lib/normalize.mjs';
 import { validKvUrl } from './lib/kv.mjs';
+import { decodeCompactRow, expandNhRow } from './lib/nh.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const RESEARCH = path.join(ROOT, 'data/research');
+const RESEARCH = process.env.CATALOG_RESEARCH_DIR || path.join(ROOT, 'data/research');
 // テスト用に出力先を切り替えられる（既定は本番の public/catalog と data/id-map.json）
 const OUT = process.env.CATALOG_OUT_DIR || path.join(ROOT, 'public/catalog');
 const IDMAP = process.env.CATALOG_ID_MAP || path.join(ROOT, 'data/id-map.json');
@@ -21,6 +22,11 @@ const OVERRIDES = path.join(ROOT, 'data/overrides.json');
 const OVERRIDES_DIR = path.join(ROOT, 'data/overrides.d');
 const PROTECTED = process.env.CATALOG_PROTECTED || path.join(ROOT, 'data/protected-ids.json');
 const TODAY = process.env.CATALOG_DATE || new Date().toISOString().slice(0, 10);
+// 公開中のカタログに載っているIDが1つも消えないことを、公開中の catalog.json と照らして確認する（npm run build で有効。取得できなければ警告だけで続行）
+const LIVE_GUARD = process.argv.includes('--live-guard') || process.env.CATALOG_LIVE_GUARD === '1';
+const LIVE_URL = process.env.CATALOG_LIVE_URL || 'https://mizmiz170126-beep.github.io/nazo-log/catalog/catalog.json';
+// 意図して作品・開催を取り除くときだけ、そのIDをここに書く（利用者の記録が参照を失うため、通常は使わない）
+const ALLOW_REMOVAL = process.env.CATALOG_ALLOW_REMOVAL || path.join(ROOT, 'data/allow-removal.json');
 
 const readJson = (p, d) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : d);
 const idMap = readJson(IDMAP, { works: {}, events: {}, organizers: {} });
@@ -53,10 +59,12 @@ const normFormat = (f) => {
 // ---- 読み込み
 const rows = [];
 for (const f of fs.readdirSync(RESEARCH).filter((f) => f.endsWith('.jsonl')).sort()) {
+  const compactState = {}; // 圧縮行（配列）が、同じファイルの直前の団体などを引き継ぐための状態
   fs.readFileSync(path.join(RESEARCH, f), 'utf8').split('\n').forEach((line, i) => {
     if (!line.trim()) return;
     try {
-      rows.push({ ...JSON.parse(line), _file: f, _line: i + 1 });
+      const j = JSON.parse(line);
+      rows.push({ ...expandNhRow(Array.isArray(j) ? decodeCompactRow(j, compactState) : j), _file: f, _line: i + 1 });
     } catch (e) {
       console.error(`JSON parse error ${f}:${i + 1}: ${e.message}`);
       process.exitCode = 1;
@@ -95,12 +103,21 @@ function resolveKey(r) {
   return key;
 }
 
+const nhWork = new Map(); // ナゾヒロバの作品ID → 作品ID（同じ nh の「開催だけの行」が、先に出てきた作品に付くように）
 for (const r of rows) {
-  const key = resolveKey(r);
+  if (!r.title && !r.wid && r.nh && nhWork.has(r.nh)) r.wid = nhWork.get(r.nh);
+  // title が無く wid だけがある行は「既存の作品に開催情報（別日程・別会場）だけを足す行」。作品の項目は変えない
+  const cont = !r.title && r.wid && works.has(r.wid);
+  if (!cont && !r.title) {
+    console.error(`ERROR: title がありません（wid も無い、または作品が未登録）: ${r._file}:${r._line}`);
+    process.exit(1);
+  }
+  const key = cont ? works.get(r.wid).key : resolveKey(r);
   // 行に wid が書かれている場合は、その既存の作品に開催情報を追加する（公開済みの作品IDを維持するため）
-  if (!r.wid && !idMap.works[key]) idMap.works[key] = 'w_' + shortHash('work:' + key);
+  if (!cont && !r.wid && !idMap.works[key]) idMap.works[key] = 'w_' + shortHash('work:' + key);
   const wid = r.wid || idMap.works[key];
-  const oid = orgId(r.org);
+  if (r.nh && r.title && !nhWork.has(r.nh)) nhWork.set(r.nh, wid);
+  const oid = cont ? works.get(wid).organizerId : orgId(r.org);
   let w = works.get(wid);
   const srcIds = sourceIds(r.src);
   if (!w) {
@@ -132,7 +149,7 @@ for (const r of rows) {
       lastVerified: TODAY,
     };
     works.set(wid, w);
-  } else {
+  } else if (!cont) {
     report.duplicatesMerged.push({ key, title: r.title, file: `${r._file}:${r._line}` });
     // 後から来た行で空欄を補完
     for (const [k, v] of [['fullTitle', r.fullTitle], ['producer', r.producer], ['officialUrl', r.url], ['synopsis', r.summary], ['timeLimit', r.timeLimit], ['duration', r.duration], ['teamSize', r.team], ['difficulty', r.difficulty], ['series', r.series]]) {
@@ -141,7 +158,7 @@ for (const r of rows) {
     if (!w.kvUrl && validKvUrl(r.kv)) { w.kvUrl = r.kv; w.kvPage = r.kvPage || null; }
     if (r.designated) w.designated = true;
   }
-  if (r.title !== w.title && !w.aliases.includes(r.title)) w.aliases.push(r.title);
+  if (r.title && r.title !== w.title && !w.aliases.includes(r.title)) w.aliases.push(r.title);
   for (const a of r.aliases || []) if (!w.aliases.includes(a) && a !== w.title) w.aliases.push(a);
   if (r.fullTitle && r.fullTitle !== w.fullTitle && !w.aliases.includes(r.fullTitle)) w.aliases.push(r.fullTitle);
   for (const s of srcIds) if (!w.sourceIds.includes(s)) w.sourceIds.push(s);
@@ -256,15 +273,33 @@ const list = [...works.values()];
 
 // ---- 公開済みIDの保全チェック（利用者の記録は作品ID・開催IDを参照している。1つでも欠けたらカタログを出力せず失敗させる）
 {
+  const prot = { works: new Set(protectedIds.works || []), events: new Set(protectedIds.events || []), organizers: new Set(protectedIds.organizers || []) };
+  let liveNote = '公開中のカタログとの照合: 行っていません（--live-guard なし）';
+  if (LIVE_GUARD) {
+    try {
+      const res = await fetch(LIVE_URL + (LIVE_URL.includes('?') ? '&' : '?') + 'v=' + Date.now(), { signal: AbortSignal.timeout(30000), headers: { 'Cache-Control': 'no-cache' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const live = await res.json();
+      if (!Array.isArray(live.works) || !Array.isArray(live.events) || !Array.isArray(live.organizers)) throw new Error('形式が不正です');
+      for (const w of live.works) prot.works.add(w.id);
+      for (const e of live.events) prot.events.add(e.id);
+      for (const o of live.organizers) prot.organizers.add(o.id);
+      liveNote = `公開中のカタログ（${live.version}）との照合: OK（作品${live.works.length}・開催${live.events.length}・団体${live.organizers.length}）`;
+    } catch (e) {
+      console.warn(`WARN: 公開中のカタログを取得できなかったため、保存済みのID一覧（data/protected-ids.json）だけで確認します: ${e.message}`);
+      liveNote = `公開中のカタログとの照合: 取得できず省略（${e.message}）`;
+    }
+  }
+  const allow = readJson(ALLOW_REMOVAL, {});
   const have = { works: new Set(works.keys()), events: new Set(events.keys()), organizers: new Set(organizers.keys()) };
   const lost = {};
-  for (const kind of ['works', 'events', 'organizers']) lost[kind] = (protectedIds[kind] || []).filter((id) => !have[kind].has(id));
+  for (const kind of ['works', 'events', 'organizers']) lost[kind] = [...prot[kind]].filter((id) => !have[kind].has(id) && !(allow[kind] || []).includes(id));
   if (lost.works.length || lost.events.length || lost.organizers.length) {
     console.error('ERROR: 公開済みのIDがカタログから消えます。利用者の記録が参照を失うため中止しました。');
     for (const kind of ['works', 'events', 'organizers']) if (lost[kind].length) console.error(`  ${kind}: ${lost[kind].length}件 例: ${lost[kind].slice(0, 5).join(', ')}`);
     process.exit(1);
   }
-  report.notes.push(`公開済みIDの保全チェック: OK（作品${protectedIds.works?.length || 0}・開催${protectedIds.events?.length || 0}・団体${protectedIds.organizers?.length || 0}がすべて残っています）`);
+  report.notes.push(`公開済みIDの保全チェック: OK（保存済み一覧 作品${protectedIds.works?.length || 0}・開催${protectedIds.events?.length || 0}・団体${protectedIds.organizers?.length || 0}がすべて残っています）。${liveNote}`);
 }
 
 // ---- 出力
