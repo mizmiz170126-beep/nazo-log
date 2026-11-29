@@ -41,9 +41,11 @@ export default defineConfig({
             options: { cacheName: 'catalog', networkTimeoutSeconds: 4 },
           },
           {
-            urlPattern: ({ request, sameOrigin }) => !sameOrigin && request.destination === 'image',
+            // CORS で取得できた画像のうち成功（200）したものだけを保存する。
+            // 以前の設定は「不透明な応答（成功か失敗か判別できない）」も半年間保存しており、一度読み込みに失敗した画像が直らなかった
+            urlPattern: ({ request, sameOrigin }) => !sameOrigin && request.destination === 'image' && request.mode === 'cors',
             handler: 'CacheFirst',
-            options: { cacheName: 'kv-images', expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 180 }, cacheableResponse: { statuses: [0, 200] } },
+            options: { cacheName: 'kv-images-v2', expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 90, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } },
           },
         ],
       },

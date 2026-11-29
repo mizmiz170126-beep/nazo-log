@@ -11,7 +11,9 @@ import { Markdown } from './Markdown';
 export function KV({ w, className = '' }: { w: Pick<WorkView, 'title' | 'organizerName' | 'kv' | 'id'>; className?: string }) {
   const [err, setErr] = useState(false);
   const [wide, setWide] = useState(false);
-  useEffect(() => { setErr(false); setWide(false); }, [w.kv]);
+  // 最初は CORS 付きで読み込む（成功した応答だけを端末にキャッシュできる）。拒否する配信元は CORS なしで読み直す
+  const [cors, setCors] = useState(true);
+  useEffect(() => { setErr(false); setWide(false); setCors(true); }, [w.kv]);
   const hue = hashHue(w.title + w.id);
   const ph = (
     <div className="ph" style={{ background: `linear-gradient(155deg, hsl(${hue} 55% 34%), hsl(${(hue + 50) % 360} 60% 16%))` }}>
@@ -20,21 +22,24 @@ export function KV({ w, className = '' }: { w: Pick<WorkView, 'title' | 'organiz
       <div className="o">{w.organizerName}</div>
     </div>
   );
+  const cross = cors && w.kv && /^https?:/.test(w.kv) ? ('anonymous' as const) : undefined;
   return (
     <div className={className} style={{ position: 'absolute', inset: 0 }}>
       {w.kv && !err ? (
         <>
           {/* 横長の公式画像（OGP など）は切り取らずに全体を表示し、背景をぼかしで埋める */}
-          {wide && <img className="kv-back" src={w.kv} alt="" aria-hidden referrerPolicy="no-referrer" />}
+          {wide && <img key={'b' + cors} className="kv-back" src={w.kv} alt="" aria-hidden referrerPolicy="no-referrer" crossOrigin={cross} />}
           <img
+            key={'f' + cors}
             className={wide ? 'kv-fit' : ''}
             src={w.kv}
             alt=""
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
+            crossOrigin={cross}
             onLoad={(e) => { const i = e.currentTarget; setWide(i.naturalWidth > i.naturalHeight * 1.05); }}
-            onError={() => setErr(true)}
+            onError={() => (cors ? setCors(false) : setErr(true))}
           />
         </>
       ) : ph}

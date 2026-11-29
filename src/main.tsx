@@ -10,6 +10,8 @@ import './styles.css';
 // 端末のストレージを「永続」扱いにしてもらい、ブラウザによる自動削除を防ぐ
 navigator.storage?.persist?.().catch(() => {});
 installDirtyTracking();
+// 旧バージョンの KV 画像キャッシュ（読み込みに失敗した画像も長期間残す設定だった）を捨てる。個人データ（IndexedDB）には触れない
+try { void caches?.delete('kv-images'); } catch { /* 非対応環境 */ }
 
 const theme = localStorage.getItem('nazolog.theme');
 if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
