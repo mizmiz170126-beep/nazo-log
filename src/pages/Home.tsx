@@ -41,7 +41,8 @@ export default function Home() {
       .filter((w) => w.events.some((e) => eventPhase(e.startDate, e.endDate, today, e.ongoing) !== 'ended'))
       .sort((a, b) => (endOf(a) || '9').localeCompare(endOf(b) || '9'));
     const top = works.filter((w) => w.review?.overall != null).sort((a, b) => (b.review!.overall! - a.review!.overall!)).slice(0, 15);
-    const addedIds = new Set(catalogDiff?.added.map((x) => x.id) || []);
+    // 一度に大量に追加されたとき（一括の取り込み）は「最近追加」にしない（開催が近い公演だけを出す）
+    const addedIds = new Set(catalogDiff && catalogDiff.added.length <= 100 ? catalogDiff.added.map((x) => x.id) : []);
     const userAdded = works.filter((w) => w.origin === 'user').sort((a, b) => b.id.localeCompare(a.id));
     const newcomers = [
       ...works.filter((w) => addedIds.has(w.id)),
