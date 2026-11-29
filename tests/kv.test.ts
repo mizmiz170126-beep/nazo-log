@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-ignore - Node 用スクリプトの純粋関数をテストする
-import { anchors, findDetailLink, isGenericImage, isListingUrl, metas, pageImage } from '../scripts/lib/kv.mjs';
+import { anchors, findDetailLink, isGenericImage, isListingUrl, metas, pageImage, validKvUrl } from '../scripts/lib/kv.mjs';
 
 describe('KV 収集', () => {
   it('meta の属性順・相対 URL・HTML エンティティに対応', () => {
@@ -30,5 +30,17 @@ describe('KV 収集', () => {
     expect(findDetailLink(links, ['飛鳥トラベル 〜日本はじまりの地をめぐる旅〜 presented by QuizKnock'], list)).toBe('https://nazohiroba.com/mysteries/XUiUpS1E57tE1fkrA9feeM');
     expect(findDetailLink(links, ['謎の城 in 郡山城「豊臣秀長 大和大納言と呼ばれた名君」'], list)).toBe('https://nazohiroba.com/mysteries/Cu0NSjqn6QeaHaY78m4gBf');
     expect(findDetailLink(links, ['まったく別の公演'], list)).toBeNull();
+  });
+});
+
+describe('KV の URL 検査', () => {
+  it('ファイル名のない URL・画像でない URL は採用しない', () => {
+    expect(validKvUrl('https://abc.supabase.co/storage/v1/object/public/nazohiroba/mysteries/3FfhRlU4R2iCvfZLEprdnp/')).toBe(false);
+    expect(validKvUrl('https://example.com/ogp.html')).toBe(false);
+    expect(validKvUrl('https://example.com/logo.svg')).toBe(false);
+    expect(validKvUrl('ftp://example.com/a.png')).toBe(false);
+    expect(validKvUrl(null)).toBe(false);
+    expect(validKvUrl('https://abc.supabase.co/storage/v1/object/public/nazohiroba/mysteries/Rsk7xSYTinCZ0rI006t7ng/image.png')).toBe(true);
+    expect(validKvUrl('https://image.walkerplus.com/wpimg/walkertouch/wtd/event/03/l2/600703.jpg?x=635&notupsize=1')).toBe(true);
   });
 });

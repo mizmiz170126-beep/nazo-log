@@ -112,3 +112,15 @@ export function findDetailLink(links, names, listUrl) {
   }
   return best?.href || null;
 }
+
+/** 画像として読めそうな URL か（フォルダ止まりの URL・画像でない拡張子は KV として採用しない） */
+export function validKvUrl(u) {
+  if (!u || typeof u !== 'string') return false;
+  let x;
+  try { x = new URL(u); } catch { return false; }
+  if (!/^https?:$/.test(x.protocol)) return false;
+  const last = x.pathname.split('/').pop() || '';
+  if (!last) return false; // 末尾が「/」で終わる（ファイル名がない）
+  if (/\.(html?|php|aspx?|js|json|xml|txt|ico|svg)$/i.test(last)) return false;
+  return true;
+}
