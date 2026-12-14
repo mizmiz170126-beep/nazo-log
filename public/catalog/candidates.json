@@ -1,6 +1,96 @@
 {
- "generatedAt": "2026-12-07T02:34:10.380Z",
+ "generatedAt": "2026-12-14T09:31:55.886Z",
  "candidates": [
+  {
+   "id": "cand_3e98c4cbd0",
+   "detectedAt": "2026-12-14",
+   "state": "pending",
+   "title": "フシギな森の抜けない剣",
+   "organizer": "テクニコテクニカ",
+   "url": "https://technico-technica.com/",
+   "source": "テクニコテクニカ",
+   "startDate": "2026-12-27",
+   "kind": "new"
+  },
+  {
+   "id": "cand_e7cc1ad1c7",
+   "detectedAt": "2026-12-14",
+   "state": "pending",
+   "title": "あなたと感じる映画館 シネマ テクニ6",
+   "organizer": "テクニコテクニカ",
+   "url": "https://technico-technica.com/",
+   "source": "テクニコテクニカ",
+   "startDate": "2027-01-02",
+   "kind": "new"
+  },
+  {
+   "id": "cand_5344c2fb92",
+   "detectedAt": "2026-12-14",
+   "state": "pending",
+   "title": "愛してマイダーリン",
+   "organizer": "テクニコテクニカ",
+   "url": "https://technico-technica.com/",
+   "source": "テクニコテクニカ",
+   "startDate": "2027-01-08",
+   "kind": "new"
+  },
+  {
+   "id": "cand_c3de49ed7a",
+   "detectedAt": "2026-12-14",
+   "state": "pending",
+   "title": "Q.とある男女は謎解き公演に参加した。なぜか？",
+   "organizer": "テクニコテクニカ",
+   "url": "https://technico-technica.com/",
+   "source": "テクニコテクニカ",
+   "startDate": "2026-12-26",
+   "kind": "new"
+  },
+  {
+   "id": "cand_9386dc81af",
+   "detectedAt": "2026-12-14",
+   "state": "pending",
+   "title": "神の積み木は脆すぎる",
+   "organizer": "テクニコテクニカ",
+   "url": "https://technico-technica.com/",
+   "source": "テクニコテクニカ",
+   "startDate": "2027-01-04",
+   "kind": "revival",
+   "matchWorkId": "w_ea2fd02cae"
+  },
+  {
+   "id": "cand_b33ba1fea2",
+   "detectedAt": "2026-12-14",
+   "state": "pending",
+   "title": "RIDDLE RULE -リドルール-",
+   "organizer": "テクニコテクニカ",
+   "url": "https://technico-technica.com/",
+   "source": "テクニコテクニカ",
+   "startDate": "2026-12-28",
+   "kind": "revival",
+   "matchWorkId": "w_13b99da06c"
+  },
+  {
+   "id": "cand_80acda2f2d",
+   "detectedAt": "2026-12-14",
+   "state": "pending",
+   "title": "滝壺に眠る宝箱",
+   "organizer": "テクニコテクニカ",
+   "url": "https://technico-technica.com/",
+   "source": "テクニコテクニカ",
+   "startDate": "2026-12-27",
+   "kind": "new"
+  },
+  {
+   "id": "cand_48b09fcc2c",
+   "detectedAt": "2026-12-14",
+   "state": "pending",
+   "title": "忘却の忘年会2",
+   "organizer": "テクニコテクニカ",
+   "url": "https://technico-technica.com/",
+   "source": "テクニコテクニカ",
+   "startDate": "2026-12-30",
+   "kind": "new"
+  },
   {
    "id": "cand_906188961a",
    "title": "W-ダブる-",
