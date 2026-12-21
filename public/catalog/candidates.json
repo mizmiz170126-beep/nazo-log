@@ -1,6 +1,19 @@
 {
- "generatedAt": "2026-12-14T09:31:55.886Z",
+ "generatedAt": "2026-12-21T00:24:09.764Z",
  "candidates": [
+  {
+   "id": "cand_739da02aeb",
+   "detectedAt": "2026-12-21",
+   "state": "pending",
+   "title": "惑星オリオンからの脱出",
+   "organizer": "SCRAP",
+   "pref": "大阪府",
+   "url": "https://realdgame.jp/ajito/osaka/event/",
+   "source": "SCRAP 大阪心斎橋店",
+   "startDate": "2027-01-15",
+   "endDate": "2027-01-24",
+   "kind": "new"
+  },
   {
    "id": "cand_3e98c4cbd0",
    "detectedAt": "2026-12-14",
